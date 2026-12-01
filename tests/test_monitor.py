@@ -92,3 +92,72 @@ def test_build_report_has_stable_structure():
 def test_user_agent_is_valid_http_header():
     # HTTP başlıqları latin-1 ilə kodlanır; "ı", "ə" kimi hərflər çökməyə səbəb olur
     monitor.USER_AGENT.encode("latin-1")
+
+
+def test_detect_base_picks_first_working_candidate(monkeypatch):
+    def fake_call(base, action, **params):
+        if base == "https://a.example":
+            raise RuntimeError("404")
+        return ["x"]
+
+    monkeypatch.setattr(monitor, "ckan_call", fake_call)
+    assert monitor.detect_base(["https://a.example", "https://b.example"]) == "https://b.example"
+
+
+def test_detect_base_raises_when_none_work(monkeypatch):
+    def fake_call(base, action, **params):
+        raise RuntimeError("404")
+
+    monkeypatch.setattr(monitor, "ckan_call", fake_call)
+    try:
+        monitor.detect_base(["https://a.example"])
+    except RuntimeError as exc:
+        assert "CKAN API tapılmadı" in str(exc)
+    else:
+        raise AssertionError("xəta gözlənilirdi")
+
+
+def test_fetch_packages_paginates_with_package_search(monkeypatch):
+    data = [{"name": f"d{i}"} for i in range(7)]
+    monkeypatch.setattr(monitor, "PAGE_SIZE", 3)
+    calls = []
+
+    def fake_call(base, action, **params):
+        assert action == "package_search"
+        calls.append(params["start"])
+        chunk = data[params["start"]: params["start"] + params["rows"]]
+        return {"count": len(data), "results": chunk}
+
+    monkeypatch.setattr(monitor, "ckan_call", fake_call)
+    packages, errors = monitor.fetch_packages("https://x", delay=0)
+    assert [p["name"] for p in packages] == [f"d{i}" for i in range(7)]
+    assert errors == []
+    assert calls == [0, 3, 6]
+
+
+def test_fetch_packages_respects_limit(monkeypatch):
+    data = [{"name": f"d{i}"} for i in range(10)]
+
+    def fake_call(base, action, **params):
+        chunk = data[params["start"]: params["start"] + params["rows"]]
+        return {"count": len(data), "results": chunk}
+
+    monkeypatch.setattr(monitor, "ckan_call", fake_call)
+    packages, _ = monitor.fetch_packages("https://x", limit=4, delay=0)
+    assert len(packages) == 4
+
+
+def test_fetch_packages_falls_back_to_package_list(monkeypatch):
+    def fake_call(base, action, **params):
+        if action == "package_search":
+            raise RuntimeError("search söndürülüb")
+        if action == "package_list":
+            return ["a", "b"]
+        if params["id"] == "b":
+            raise RuntimeError("timeout")
+        return {"name": params["id"]}
+
+    monkeypatch.setattr(monitor, "ckan_call", fake_call)
+    packages, errors = monitor.fetch_packages("https://x", delay=0)
+    assert [p["name"] for p in packages] == ["a"]
+    assert errors == [("b", "timeout")]
