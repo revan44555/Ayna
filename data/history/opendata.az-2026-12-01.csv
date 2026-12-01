@@ -1,2 +1,2 @@
 portal,id,title,modified,age_days,stale,has_description,has_license,resource_count,broken_resources,issues,error
-opendata.az,-,,,,,,,,,,yoxlama alınmadı: HTTPError('404 Client Error: Not Found for url: https://opendata.az/api/3/action/package_list')
+opendata.az,-,,,,,,,,,,yoxlama alınmadı: RuntimeError('CKAN API tapılmadı: https://admin.opendata.az: 403 Client Error: Forbidden for url: https://admin.opendata.az/api/3/action/package_list?limit=1 | https://opendata.az: 4
