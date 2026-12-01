@@ -25,10 +25,15 @@ TIMEOUT = 30
 LINK_TIMEOUT = 10
 STALE_DAYS = 365
 
+# Hər portal üçün CKAN API-nin ola biləcəyi baza ünvanları (ilk işləyən seçilir).
+# opendata.az-ın ön səhifəsi ayrı saytdır, CKAN arxa planı admin.opendata.az-dadır.
 PORTALS = {
-    "opendata.az": "https://opendata.az",
-    "public-data": "https://opendata.vxsida.gov.az",
+    "opendata.az": ["https://admin.opendata.az", "https://opendata.az"],
+    "public-data": ["https://opendata.vxsida.gov.az"],  # CKAN olması təsdiqlənməyib
 }
+# "--portal all" yalnız təsdiqlənmiş portalları əhatə edir
+DEFAULT_PORTALS = ["opendata.az"]
+PAGE_SIZE = 500
 
 CSV_FIELDS = [
     "portal",
@@ -63,6 +68,50 @@ def ckan_call(base_url: str, action: str, **params):
     if not payload.get("success"):
         raise RuntimeError(f"CKAN {action} xətası: {payload.get('error')}")
     return payload["result"]
+
+
+def detect_base(candidates: list[str]) -> str:
+    """CKAN API-yə cavab verən ilk baza ünvanını tapır."""
+    errors = []
+    for base in candidates:
+        try:
+            ckan_call(base, "package_list", limit=1)
+            return base
+        except Exception as exc:
+            errors.append(f"{base}: {exc}")
+    raise RuntimeError("CKAN API tapılmadı: " + " | ".join(errors))
+
+
+def fetch_packages(base: str, limit=None, delay=1.0):
+    """Bütün datasetləri qaytarır: (paketlər, [(id, xəta), ...]).
+
+    Əvvəl package_search ilə səhifə-səhifə (az sorğu), alınmasa package_list + package_show.
+    """
+    try:
+        packages, start = [], 0
+        while True:
+            rows = PAGE_SIZE if not limit else min(PAGE_SIZE, limit - len(packages))
+            result = ckan_call(base, "package_search", rows=rows, start=start, sort="name asc")
+            batch = result.get("results", [])
+            packages.extend(batch)
+            start += len(batch)
+            if not batch or start >= result.get("count", 0) or (limit and len(packages) >= limit):
+                return packages, []
+            time.sleep(delay)
+    except Exception as exc:
+        print(f"package_search alınmadı ({exc!r}), package_list ilə davam edirəm", file=sys.stderr)
+
+    packages, errors = [], []
+    ids = ckan_call(base, "package_list")
+    if limit:
+        ids = ids[:limit]
+    for pid in ids:
+        try:
+            packages.append(ckan_call(base, "package_show", id=pid))
+        except Exception as exc:
+            errors.append((pid, str(exc)[:200]))
+        time.sleep(delay)
+    return packages, errors
 
 
 def link_ok(url: str) -> bool:
@@ -159,22 +208,14 @@ def error_row(portal: str, pid: str, message: str) -> dict:
 
 def collect(portal: str, limit=None, check_links=False, delay=1.0) -> list[dict]:
     """Portaldakı bütün (və ya limitli sayda) datasetləri yoxlayır."""
-    base = PORTALS[portal]
+    base = detect_base(PORTALS[portal])
+    print(f"[{portal}] API: {base}", file=sys.stderr)
     now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
     checker = link_ok if check_links else None
 
-    ids = ckan_call(base, "package_list")
-    if limit:
-        ids = ids[:limit]
-
-    rows = []
-    for pid in ids:
-        try:
-            pkg = ckan_call(base, "package_show", id=pid)
-            rows.append(analyze_package(pkg, portal, now, checker))
-        except Exception as exc:  # bir dataset bütün işi dayandırmasın
-            rows.append(error_row(portal, pid, str(exc)[:200]))
-        time.sleep(delay)
+    packages, errors = fetch_packages(base, limit, delay)
+    rows = [analyze_package(pkg, portal, now, checker) for pkg in packages]
+    rows += [error_row(portal, pid, msg) for pid, msg in errors]
     return rows
 
 
@@ -223,14 +264,15 @@ def build_report(results: dict[str, list[dict]], generated_at: str) -> dict:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Açıq məlumat portallarının keyfiyyət monitoru")
-    parser.add_argument("--portal", default="all", choices=["all", *PORTALS.keys()])
+    parser.add_argument("--portal", default="all", choices=["all", *PORTALS.keys()],
+                        help="all = yalnız təsdiqlənmiş portallar (" + ", ".join(DEFAULT_PORTALS) + ")")
     parser.add_argument("--limit", type=int, default=None, help="Yalnız ilk N dataset (test üçün)")
     parser.add_argument("--check-links", action="store_true", help="Resurs linklərini də yoxla (yavaşdır)")
     parser.add_argument("--delay", type=float, default=1.0, help="Sorğular arasında saniyə gecikmə")
     parser.add_argument("--out", default="data", help="Çıxış qovluğu")
     args = parser.parse_args(argv)
 
-    portals = list(PORTALS) if args.portal == "all" else [args.portal]
+    portals = DEFAULT_PORTALS if args.portal == "all" else [args.portal]
     out_dir = Path(args.out)
     today = dt.datetime.now(dt.timezone.utc).date().isoformat()
     generated_at = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M")

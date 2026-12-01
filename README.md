@@ -1,6 +1,6 @@
 # Ayna
 
-Azərbaycanın açıq məlumat portallarının (opendata.az və Public Data Portal) keyfiyyətini hər gün avtomatik yoxlayan və nəticəni açıq hesabat saytında göstərən alət.
+Azərbaycanın açıq məlumat portallarının (hazırda opendata.az) keyfiyyətini hər gün avtomatik yoxlayan və nəticəni açıq hesabat saytında göstərən alət.
 
 Sayt: https://revan44555.github.io/Ayna/
 
