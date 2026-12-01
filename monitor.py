@@ -20,7 +20,7 @@ from pathlib import Path
 
 import requests
 
-USER_AGENT = "Ayna/0.1 (açıq məlumat keyfiyyət monitoru; github.com/revan44555/Ayna)"
+USER_AGENT = "Ayna/0.1 (open data quality monitor; +https://github.com/revan44555/Ayna)"  # HTTP başlıqları yalnız ASCII/latin-1 ola bilər
 TIMEOUT = 30
 LINK_TIMEOUT = 10
 STALE_DAYS = 365
@@ -240,9 +240,9 @@ def main(argv=None) -> int:
         print(f"[{portal}] yoxlama başlayır...", file=sys.stderr)
         try:
             rows = collect(portal, args.limit, args.check_links, args.delay)
-        except requests.RequestException as exc:
-            print(f"[{portal}] portal əlçatmazdır: {exc}", file=sys.stderr)
-            rows = [error_row(portal, "-", f"portal əlçatmazdır: {exc}"[:200])]
+        except Exception as exc:  # bir portalın xətası digərini dayandırmasın
+            print(f"[{portal}] yoxlama alınmadı: {exc!r}", file=sys.stderr)
+            rows = [error_row(portal, "-", f"yoxlama alınmadı: {exc!r}"[:200])]
         results[portal] = rows
         write_csv(rows, out_dir / "history" / f"{portal}-{today}.csv")
         write_csv(rows, out_dir / f"{portal}-latest.csv")
