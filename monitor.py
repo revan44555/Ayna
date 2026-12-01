@@ -63,7 +63,10 @@ def ckan_call(base_url: str, action: str, **params):
         headers={"User-Agent": USER_AGENT},
         timeout=TIMEOUT,
     )
-    resp.raise_for_status()
+    if resp.status_code >= 400:
+        snippet = " ".join(resp.text.split())[:150]
+        server = resp.headers.get("server", "?")
+        raise RuntimeError(f"HTTP {resp.status_code} (server={server}): {snippet}")
     payload = resp.json()
     if not payload.get("success"):
         raise RuntimeError(f"CKAN {action} xətası: {payload.get('error')}")
@@ -284,7 +287,7 @@ def main(argv=None) -> int:
             rows = collect(portal, args.limit, args.check_links, args.delay)
         except Exception as exc:  # bir portalın xətası digərini dayandırmasın
             print(f"[{portal}] yoxlama alınmadı: {exc!r}", file=sys.stderr)
-            rows = [error_row(portal, "-", f"yoxlama alınmadı: {exc!r}"[:200])]
+            rows = [error_row(portal, "-", f"yoxlama alınmadı: {exc!r}"[:900])]
         results[portal] = rows
         write_csv(rows, out_dir / "history" / f"{portal}-{today}.csv")
         write_csv(rows, out_dir / f"{portal}-latest.csv")
