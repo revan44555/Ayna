@@ -87,3 +87,8 @@ def test_build_report_has_stable_structure():
     portal = report["portals"]["opendata.az"]
     assert portal["summary"]["total"] == 1
     assert portal["rows"][0]["id"] == "budget-2025"
+
+
+def test_user_agent_is_valid_http_header():
+    # HTTP başlıqları latin-1 ilə kodlanır; "ı", "ə" kimi hərflər çökməyə səbəb olur
+    monitor.USER_AGENT.encode("latin-1")
