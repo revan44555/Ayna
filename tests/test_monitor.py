@@ -161,3 +161,19 @@ def test_fetch_packages_falls_back_to_package_list(monkeypatch):
     packages, errors = monitor.fetch_packages("https://x", delay=0)
     assert [p["name"] for p in packages] == ["a"]
     assert errors == [("b", "timeout")]
+
+
+def test_ckan_call_reports_http_status_and_server(monkeypatch):
+    class FakeResp:
+        status_code = 403
+        text = "<html>Access   denied</html>"
+        headers = {"server": "cloudflare"}
+
+    monkeypatch.setattr(monitor.requests, "get", lambda *a, **k: FakeResp())
+    try:
+        monitor.ckan_call("https://x", "package_list")
+    except RuntimeError as exc:
+        msg = str(exc)
+        assert "HTTP 403" in msg and "cloudflare" in msg and "Access denied" in msg
+    else:
+        raise AssertionError("xəta gözlənilirdi")
