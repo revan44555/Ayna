@@ -1,1 +1,72 @@
+---
+import Base from '../layouts/Base.astro';
+import report from '../../../data/report.json';
 
+type Row = {
+  id: string; title: string; modified: string; age_days: number | string;
+  issues: string; error: string;
+};
+type Portal = { summary: Record<string, number>; rows: Row[] };
+
+const portals = Object.entries(report.portals as Record<string, Portal>);
+const generated = report.generated_at as string | null;
+
+const stats: [string, string][] = [
+  ['checked', 'Yoxlanılan dataset'],
+  ['stale', `${report.stale_days} gündən köhnə`],
+  ['no_description', 'Təsvirsiz'],
+  ['no_license', 'Lisenziyasız'],
+  ['no_resources', 'Resursu olmayan'],
+  ['errors', 'Yoxlama xətası'],
+];
+
+function oldest(rows: Row[]) {
+  return rows
+    .filter((r) => !r.error && typeof r.age_days === 'number')
+    .sort((a, b) => (b.age_days as number) - (a.age_days as number))
+    .slice(0, 20);
+}
+---
+<Base title="Ayna: açıq məlumat portallarının keyfiyyət hesabatı">
+  <h1>Açıq məlumat portalları nə qədər təzədir?</h1>
+  <p class="lead">
+    Ayna Azərbaycanın açıq məlumat portallarındakı hər datasetin son yenilənmə tarixini,
+    təsvirini, lisenziyasını və resurslarını avtomatik yoxlayır və nəticəni burada göstərir.
+  </p>
+
+  {generated
+    ? <p class="note">Son yoxlama (UTC): {generated}</p>
+    : <p class="empty">Hələ yoxlama aparılmayıb. İlk avtomatik işləmədən sonra nəticələr burada görünəcək.</p>}
+
+  {portals.map(([name, p]) => (
+    <section>
+      <h2>{name}</h2>
+      <ul class="stats">
+        {stats.map(([key, label]) => (
+          <li><b>{p.summary[key] ?? 0}</b><span>{label}</span></li>
+        ))}
+      </ul>
+      <h3>Ən köhnə 20 dataset</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Dataset</th><th>Son yenilənmə</th><th>Yaş (gün)</th><th>Problemlər</th></tr></thead>
+          <tbody>
+            {oldest(p.rows).map((r) => (
+              <tr>
+                <td>{r.title || r.id}</td>
+                <td>{r.modified}</td>
+                <td>{r.age_days}</td>
+                <td>{r.issues}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  ))}
+
+  <p class="note">
+    Köhnə dataset həmişə səhv deyil: tarixi statistika dəyişmədən qala bilər.
+    Ətraflı: <a href="./metodologiya">metodologiya</a>.
+  </p>
+</Base>

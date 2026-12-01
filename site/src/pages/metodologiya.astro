@@ -1,0 +1,31 @@
+---
+import Base from '../layouts/Base.astro';
+import report from '../../../data/report.json';
+---
+<Base title="Metodologiya | Ayna">
+  <h1>Metodologiya</h1>
+  <p class="lead">Ayna nəyi yoxlayır, nəyi yoxlamır və nəticələri necə oxumaq lazımdır.</p>
+
+  <h2>Yoxlanılan göstəricilər</h2>
+  <ul>
+    <li><b>Köhnəlik:</b> datasetin metadata-sındakı son dəyişiklik tarixindən {report.stale_days} gündən çox keçibsə "köhnə" sayılır.</li>
+    <li><b>Təsvir:</b> datasetin təsvir sahəsi boşdursa qeyd olunur.</li>
+    <li><b>Lisenziya:</b> lisenziya göstərilməyibsə qeyd olunur.</li>
+    <li><b>Resurs:</b> dataset heç bir fayl və ya link ehtiva etmirsə qeyd olunur.</li>
+    <li><b>Qırıq link:</b> resurs linklərinin açılıb-açılmadığı (yalnız bu yoxlama aktiv olduqda).</li>
+  </ul>
+
+  <h2>Məhdudiyyətlər</h2>
+  <ul>
+    <li>Tarix portalın metadata tarixidir. Məlumatın real məzmunu bu tarixdən fərqli ola bilər.</li>
+    <li>Köhnə dataset səhv demək deyil: tarixi statistika dəyişməz qala bilər.</li>
+    <li>Alət məlumatın düzgünlüyünü və ya tamlığını yoxlamır.</li>
+    <li>Portalın API-si dəyişərsə nəticələr müvəqqəti əlçatmaz ola bilər.</li>
+  </ul>
+
+  <h2>Açıq mənbə</h2>
+  <p>
+    Kod və məlumatlar <a href="https://github.com/revan44555/Ayna">GitHub-da</a> açıqdır.
+    Səhv və ya təklif üçün Issue açın.
+  </p>
+</Base>
