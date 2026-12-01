@@ -1,1 +1,65 @@
-
+---
+interface Props { title: string; description?: string }
+const { title, description = 'Azərbaycanın açıq məlumat portallarının keyfiyyət hesabatı' } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<!doctype html>
+<html lang="az">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <title>{title}</title>
+    <style is:global>
+      :root {
+        --bg: #fafaf7; --fg: #1b1b1b; --muted: #5d5d5d; --line: #dcdcd4;
+        --card: #ffffff; --accent: #0b6b5d; --warn: #a15c00;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #131512; --fg: #ececE6; --muted: #a2a49c; --line: #2e312b;
+          --card: #1b1d19; --accent: #55c2af; --warn: #e0a24a;
+        }
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+      main, header > div, footer > div { max-width: 960px; margin: 0 auto; padding: 0 1rem; }
+      header { border-bottom: 1px solid var(--line); }
+      header > div { display: flex; justify-content: space-between; align-items: baseline; padding-top: 1rem; padding-bottom: 1rem; gap: 1rem; flex-wrap: wrap; }
+      .brand { font-weight: 700; font-size: 1.35rem; color: var(--fg); text-decoration: none; letter-spacing: 0.02em; }
+      nav a { color: var(--accent); margin-left: 1rem; }
+      h1 { font-size: 1.8rem; line-height: 1.2; margin: 2rem 0 0.5rem; }
+      h2 { font-size: 1.3rem; margin: 2.2rem 0 0.8rem; }
+      .lead { color: var(--muted); max-width: 62ch; }
+      .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem; padding: 0; list-style: none; }
+      .stats li { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 0.75rem 0.9rem; }
+      .stats b { display: block; font-size: 1.6rem; line-height: 1.2; }
+      .stats span { color: var(--muted); font-size: 0.85rem; }
+      .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+      table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+      th, td { text-align: left; padding: 0.5rem 0.7rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+      th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+      tr:last-child td { border-bottom: 0; }
+      .empty { padding: 1.2rem; background: var(--card); border: 1px dashed var(--line); border-radius: 8px; color: var(--muted); }
+      .note { color: var(--muted); font-size: 0.88rem; }
+      footer { border-top: 1px solid var(--line); margin-top: 3rem; padding: 1.2rem 0 2rem; color: var(--muted); font-size: 0.88rem; }
+      a { color: var(--accent); }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <a class="brand" href={`${base}/`}>Ayna</a>
+        <nav>
+          <a href={`${base}/`}>Hesabat</a>
+          <a href={`${base}/metodologiya`}>Metodologiya</a>
+          <a href="https://github.com/revan44555/Ayna">GitHub</a>
+        </nav>
+      </div>
+    </header>
+    <main><slot /></main>
+    <footer>
+      <div>Ayna açıq mənbəli layihədir (MIT). Hesabat dövlət portallarının metadata-sına əsaslanır və məlumatın məzmununu yoxlamır.</div>
+    </footer>
+  </body>
+</html>
